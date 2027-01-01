@@ -53,11 +53,11 @@ jobs:
           },
         ]
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-python@v7.1.0
         with:
           python-version: "3.14"
-      - uses: ./install-browser
+      - uses: $/install-browser
         with:
           runner: ${{ matrix.test-config.runner }}
           playwright-version: ${{ matrix.test-config.playwright-version }}
@@ -77,11 +77,11 @@ jobs:
         version: [0.23.2, 0.24.0, 0.25.0, 0.26.0]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-python@v7.1.0
         with:
           python-version: "3.14"
-      - uses: ./download-pyodide
+      - uses: $/download-pyodide
         with:
           version: ${{ matrix.version }}
           to: pyodide
@@ -95,8 +95,28 @@ jobs:
   lint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-python@v7.1.0
         with:
           python-version: "3.14"
-      - uses: pre-commit/action@2c7b3805fd2a0fd8c1884dcaebf91fc102a13ecd # v3.0.1
+      - uses: pre-commit/action@v3.0.1
+
+  check-lock:
+    name: Check Actions lockfile
+    runs-on: ubuntu-slim
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      # Install step needed until gh ships actions-lock, see
+      # https://github.com/github/gh-actions-lock/issues/338
+      - name: Verify lockfile
+        env:
+          GH_ACTIONS_LOCK_VERSION: "v0.5.1"
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh extension install github/gh-actions-lock --pin "${GH_ACTIONS_LOCK_VERSION}"
+          gh actions-lock --verify
